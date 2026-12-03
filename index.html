@@ -9,7 +9,7 @@
 :root[data-theme="dark"]{color-scheme:dark;--bg:#0e1016;--card:#171a23;--tx:#eceef5;--mut:#8b93a7;--acc:#ff6b6f;--on:#1a0708;--line:#262b38;--fn:#222736}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,"Noto Sans Bengali","Segoe UI",sans-serif}
-.app{height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;padding:0 12px}
+.app{height:100%;overflow-y:auto;max-width:480px;margin:0 auto;display:flex;flex-direction:column;padding:0 12px}.app>*{flex-shrink:0}
 button,select{font:inherit;color:var(--tx)}
 button{border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -24,12 +24,12 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-o
 #rc{width:78px;height:78px;border-radius:50%;background:var(--acc);border:4px solid var(--card);box-shadow:0 0 0 3px var(--acc);transition:border-radius .15s}
 #rc.on{border-radius:22px}
 #rc:disabled{opacity:.4}
-.set{display:flex;gap:8px;justify-content:center;align-items:center}
+.set{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
 .set select{padding:7px 10px;border-radius:999px;border:0;background:var(--fn);font-size:15px}
 .m{color:var(--mut);font-size:14px;margin:6px 0}
 .hd{display:flex;justify-content:space-between;align-items:baseline;margin:14px 4px 6px}
 .hd b{font-size:17px}
-#ls{flex:1;min-height:0;overflow-y:auto;padding-bottom:12px}
+#ls{padding-bottom:24px}
 .it{background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:8px}
 .it .nm{display:block;word-break:break-word}
 .it audio{width:100%;margin:8px 0 2px}
@@ -37,6 +37,18 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-o
 .ac button{padding:6px 12px;border-radius:999px;background:var(--fn);font-size:14px}
 .ac button[data-a="d"]{color:var(--acc)}
 #ts{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:14px}
+.panel.live{position:sticky;top:8px;z-index:2;box-shadow:0 0 0 2px var(--acc)}
+#cd{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:120px;font-weight:700;color:var(--acc);background:var(--bg);z-index:5}
+.srch{width:100%;box-sizing:border-box;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font:inherit;color:var(--tx);margin-bottom:8px}
+.fl{display:flex;gap:6px;margin-bottom:8px}
+.fl .on,.sp .on{background:var(--acc);color:var(--on)}
+.ac svg{width:16px;height:16px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sp{display:flex;gap:6px;margin-top:6px}
+.sp button{padding:4px 12px;border-radius:999px;background:var(--fn);font-size:13px}
+#ts button{margin-left:10px;background:none;color:inherit;font-weight:700;text-decoration:underline}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--acc);margin-right:6px;animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.2}}
+@media(prefers-reduced-motion:reduce){.dot{animation:none}}
 [hidden]{display:none!important}
 </style></head><body>
 <div class="app">
@@ -45,13 +57,17 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-o
 <div id="tm">০০:০০</div>
 <canvas id="cv"></canvas>
 <div class="ctl"><button class="chip" id="pz" disabled>বিরতি</button><button id="rc" aria-label="রেকর্ড শুরু বা শেষ"></button><button class="chip" id="cx" disabled>বাতিল</button></div>
-<div class="set"><select id="q" aria-label="মান"><option value="128000">ভালো মান</option><option value="64000" selected>সাধারণ মান</option><option value="32000">ছোট ফাইল</option></select><button class="chip" id="bn"></button></div>
+<div class="set"><select id="q" aria-label="মান"><option value="128000">ভালো মান</option><option value="64000" selected>সাধারণ মান</option><option value="32000">ছোট ফাইল</option></select><button class="chip" id="bn"></button><button class="chip" id="ns"></button><button class="chip" id="ct"></button></div>
 <p class="m">রেকর্ডিং চলার সময় অ্যাপ খোলা রাখো। স্ক্রিন বন্ধ করলে বা অ্যাপ বদলালে রেকর্ডিং থেমে যেতে পারে।</p>
 </header>
 <div class="hd"><b>আমার রেকর্ডিং</b><span class="m" id="sum"></span></div>
+<input class="srch" id="sr" type="search" placeholder="নাম দিয়ে খোঁজো" aria-label="খোঁজো">
+<div class="fl"><button class="chip on" data-f="all">সব</button><button class="chip" data-f="fav">প্রিয়</button></div>
+<p class="m" id="stg" style="margin:0 4px 8px"></p>
 <div id="ls"></div>
 </div>
 <div id="ts" hidden></div>
+<div id="cd" hidden></div>
 
 <script>
 const $=s=>document.querySelector(s);
@@ -62,38 +78,43 @@ const p2=n=>String(n).padStart(2,'0');
 const fmt=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600);return D((h?p2(h)+':':'')+p2(Math.floor(s%3600/60))+':'+p2(s%60))};
 const sz=b=>b<1048576?D((b/1024).toFixed(0))+' KB':D((b/1048576).toFixed(1))+' MB';
 const fdate=t=>{const d=new Date(t);return D(p2(d.getDate())+'-'+p2(d.getMonth()+1)+'-'+d.getFullYear()+' '+p2(d.getHours())+':'+p2(d.getMinutes()))};
-const toast=m=>{const t=$('#ts');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,1800)};
+const toast=(m,u)=>{const t=$('#ts');t.textContent=m;if(u){const b=document.createElement('button');b.textContent='ফিরিয়ে আনো';b.onclick=()=>{t.hidden=true;u()};t.append(b)}t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,u?6000:1800)};
 
 /* সংরক্ষণ (IndexedDB) */
-const DB=new Promise((ok,no)=>{const q=indexedDB.open('voice-recorder',1);q.onupgradeneeded=()=>q.result.createObjectStore('r',{keyPath:'id',autoIncrement:true});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
-const tx=(m,f)=>DB.then(d=>new Promise((ok,no)=>{const t=d.transaction('r',m),r=f(t.objectStore('r'));t.oncomplete=()=>ok(r.result);t.onerror=()=>no(t.error)}));
+const DB=new Promise((ok,no)=>{const q=indexedDB.open('voice-recorder',2);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('r'))d.createObjectStore('r',{keyPath:'id',autoIncrement:true});if(!d.objectStoreNames.contains('c'))d.createObjectStore('c',{autoIncrement:true})};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const tx=(m,f,st='r')=>DB.then(d=>new Promise((ok,no)=>{const t=d.transaction(st,m),r=f(t.objectStore(st));t.oncomplete=()=>ok(r.result);t.onerror=()=>no(t.error)}));
 
+let nsOn=LS.g('ns')!='0',cdOn=LS.g('cd')=='1',cdT=0,flt='all',qs='';
+const clr=()=>tx('readwrite',s=>s.clear(),'c').catch(()=>{});
+async function recover(){try{const c=await tx('readonly',s=>s.getAll(),'c');if(!c.length)return;const type=c[0].type||'audio/webm';await tx('readwrite',s=>s.add({name:'উদ্ধার করা রেকর্ডিং',blob:new Blob(c.map(x=>x.b),{type}),dur:c.length*1000,t:Date.now(),type}));clr();toast('অসমাপ্ত একটা রেকর্ডিং উদ্ধার করা হয়েছে')}catch(e){}}
 /* রেকর্ডিং */
 const MT=window.MediaRecorder?['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t))||'':'';
 const elapsed=()=>acc+(state=='rec'?performance.now()-t0:0);
 async function wake(){try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
 async function start(){
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
-  catch(e){toast('মাইক্রোফোনের অনুমতি পাওয়া যায়নি। ব্রাউজারের সেটিংসে অনুমতি দাও।');return}
-  chunks=[];lv=[];discard=false;
+  if(cdT)return;cdT=1;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{noiseSuppression:nsOn,echoCancellation:nsOn,autoGainControl:nsOn}})}
+  catch(e){cdT=0;toast('মাইক্রোফোনের অনুমতি পাওয়া যায়নি। ব্রাউজারের সেটিংসে অনুমতি দাও।');return}
+  if(cdOn){for(let i=3;i>0&&cdT;i--){$('#cd').textContent=D(i);$('#cd').hidden=false;await new Promise(r=>setTimeout(r,1000))}$('#cd').hidden=true;if(!cdT){stream.getTracks().forEach(t=>t.stop());return}}
+  chunks=[];lv=[];discard=false;clr();
   mr=new MediaRecorder(stream,Object.assign({audioBitsPerSecond:+$('#q').value},MT?{mimeType:MT}:{}));
-  mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-  mr.onstop=save;
+  mr.ondataavailable=e=>{if(e.data.size){chunks.push(e.data);tx('readwrite',s=>s.add({b:e.data,type:mr.mimeType||MT}),'c').catch(()=>{})}};
+  mr.onstop=()=>{if(state!='idle'){dur=elapsed();state='idle';stream.getTracks().forEach(t=>t.stop());ac&&ac.close();cancelAnimationFrame(raf);lv=[];ui();fit();toast('রেকর্ডিং থেমে গেছে। এ পর্যন্ত যা হয়েছে সংরক্ষিত হয়েছে।')}save()};
   ac=new(window.AudioContext||window.webkitAudioContext)();
   an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(stream).connect(an);buf=new Uint8Array(an.fftSize);
-  mr.start(1000);acc=0;t0=performance.now();state='rec';wake();ui();loop()}
+  mr.start(1000);acc=0;t0=performance.now();state='rec';cdT=0;navigator.vibrate&&navigator.vibrate(30);wake();ui();loop()}
 function stop(d){
   if(state=='idle')return;
-  dur=elapsed();discard=d;state='idle';mr.stop();
+  dur=elapsed();discard=d;state='idle';navigator.vibrate&&navigator.vibrate([20,40,20]);mr.stop();
   stream.getTracks().forEach(t=>t.stop());ac&&ac.close();
   try{wl&&wl.release()}catch(e){}
   cancelAnimationFrame(raf);lv=[];ui();fit()}
 async function save(){
-  if(discard||!chunks.length){if(discard)toast('বাতিল করা হয়েছে');return}
+  if(discard||!chunks.length){clr();if(discard)toast('বাতিল করা হয়েছে');return}
   const type=mr.mimeType||MT||'audio/webm',blob=new Blob(chunks,{type}),d=new Date();
   try{
     await tx('readwrite',s=>s.add({name:'রেকর্ডিং '+D(p2(d.getDate())+'-'+p2(d.getMonth()+1)+' '+p2(d.getHours())+':'+p2(d.getMinutes())),blob,dur,t:Date.now(),type}));
-    toast('সংরক্ষিত হয়েছে');
+    toast('সংরক্ষিত হয়েছে');clr();
     navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
   }catch(e){toast('সংরক্ষণ করা যায়নি। ফোনে জায়গা আছে কি না দেখো।')}
   load()}
@@ -112,9 +133,9 @@ function draw(){
 function fit(){const c=$('#cv'),dp=devicePixelRatio||1;c.width=c.clientWidth*dp;c.height=c.clientHeight*dp;draw()}
 function ui(){
   const i=state=='idle';
-  $('#rc').classList.toggle('on',!i);$('#pz').disabled=i;$('#cx').disabled=i;$('#q').disabled=!i;
+  $('#rc').classList.toggle('on',!i);document.querySelector('.panel').classList.toggle('live',!i);$('#pz').disabled=i;$('#cx').disabled=i;$('#q').disabled=$('#ns').disabled=$('#ct').disabled=!i;
   $('#pz').textContent=state=='pause'?'চালু রাখো':'বিরতি';
-  $('#st').textContent=i?'রেকর্ড করতে লাল বাটনে চাপো':state=='rec'?'রেকর্ড হচ্ছে…':'বিরতিতে আছে';
+  $('#st').innerHTML=i?'রেকর্ড করতে লাল বাটনে চাপো':state=='rec'?'<span class="dot"></span>রেকর্ড হচ্ছে':'বিরতিতে আছে';
   if(i)$('#tm').textContent=fmt(0)}
 $('#rc').onclick=()=>state=='idle'?start():stop(false);
 $('#pz').onclick=()=>{if(state=='rec'){mr.pause();acc+=performance.now()-t0;state='pause'}else if(state=='pause'){mr.resume();t0=performance.now();state='rec'}ui()};
@@ -124,33 +145,47 @@ const bnT=()=>$('#bn').textContent='বাংলা সংখ্যা: '+(bn?'�
 $('#bn').onclick=()=>{bn=!bn;LS.s('bn',bn?'1':'0');bnT();ui();load()};
 
 /* তালিকা */
-async function load(){
-  recs=(await tx('readonly',s=>s.getAll())).sort((a,b)=>b.t-a.t);
+const IC={p:'<path d="M7 4l12 8-12 8z"/>',s:'<path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/>',r:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',d:'<path d="M5 7h14M10 4h4M7 7l1 13h8l1-13"/>',f:'<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/>'};
+const ic=(k,fl)=>`<svg viewBox="0 0 24 24"${fl?' style="fill:currentColor"':''} aria-hidden="true">${IC[k]}</svg>`;
+async function load(){recs=(await tx('readonly',s=>s.getAll())).sort((a,b)=>b.t-a.t);render()}
+function render(){
+  const v=recs.filter(r=>(flt=='all'||r.fav)&&r.name.toLowerCase().includes(qs));
   $('#sum').textContent=recs.length?D(recs.length)+' টি, '+sz(recs.reduce((a,r)=>a+r.blob.size,0)):'';
-  $('#ls').innerHTML=recs.length?recs.map(r=>`<div class="it" data-id="${r.id}"><b class="nm"></b><div class="m">${fdate(r.t)} · ${fmt(r.dur)} · ${sz(r.blob.size)}</div><div class="ac"><button data-a="p">চালান</button><button data-a="s">সেভ/শেয়ার</button><button data-a="r">নাম</button><button data-a="d">মুছুন</button></div></div>`).join(''):'<p class="m">এখনো কোনো রেকর্ডিং নেই।</p>';
-  $('#ls').querySelectorAll('.nm').forEach((e,i)=>e.textContent=recs[i].name)}
+  $('#ls').innerHTML=v.length?v.map(r=>`<div class="it" data-id="${r.id}"><b class="nm"></b><div class="m">${fdate(r.t)} · ${fmt(r.dur)} · ${sz(r.blob.size)}</div><div class="ac"><button data-a="p">${ic('p')} চালান</button><button data-a="s">${ic('s')} শেয়ার</button><button data-a="r">${ic('r')} নাম</button><button data-a="f" aria-label="প্রিয়" style="${r.fav?'color:var(--acc)':''}">${ic('f',r.fav)}</button><button data-a="d">${ic('d')} মুছুন</button></div></div>`).join(''):`<p class="m">${recs.length?'কিছু পাওয়া যায়নি।':'এখনো কোনো রেকর্ডিং নেই। লাল বাটনে চেপে শুরু করো।'}</p>`;
+  $('#ls').querySelectorAll('.nm').forEach((e,i)=>e.textContent=v[i].name);
+  if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{$('#stg').textContent=recs.length?'ব্রাউজার যে জায়গা দেখাচ্ছে: '+sz(e.usage||0)+(e.quota?' / '+sz(e.quota):''):''}).catch(()=>{})}
 async function out(r){
   const ext=/mp4/.test(r.type)?'m4a':/ogg/.test(r.type)?'ogg':'webm',nm=r.name.replace(/[\\/:*?"<>|]/g,'_')+'.'+ext,f=new File([r.blob],nm,{type:r.type.split(';')[0]});
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:r.name});return}catch(e){if(e.name=='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(r.blob);a.download=nm;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 $('#ls').onclick=async e=>{
+  const sp=e.target.closest('[data-sp]');
+  if(sp){const au=sp.closest('.it').querySelector('audio');if(au)au.playbackRate=+sp.dataset.sp;sp.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x==sp));return}
   const b=e.target.closest('[data-a]');if(!b)return;
   const it=b.closest('.it'),r=recs.find(x=>x.id==it.dataset.id),a=b.dataset.a;
   if(a=='p'){
     const had=it.querySelector('audio');
-    document.querySelectorAll('.it audio').forEach(x=>{x.pause();URL.revokeObjectURL(x.src);x.remove()});
+    document.querySelectorAll('.it audio,.it .sp').forEach(x=>{if(x.pause){x.pause();URL.revokeObjectURL(x.src)}x.remove()});
     if(had)return;
     const au=document.createElement('audio');au.controls=true;au.src=URL.createObjectURL(r.blob);
     au.onloadedmetadata=()=>{if(au.duration===Infinity){au.currentTime=1e101;au.ontimeupdate=()=>{au.ontimeupdate=null;au.currentTime=0}}};
-    it.insertBefore(au,it.querySelector('.ac'));au.play().catch(()=>{})}
+    const s=document.createElement('div');s.className='sp';s.innerHTML=[1,1.5,2].map(x=>`<button data-sp="${x}" class="${x==1?'on':''}">${D(x)}x</button>`).join('');
+    const ac=it.querySelector('.ac');it.insertBefore(au,ac);it.insertBefore(s,ac);au.play().catch(()=>{})}
   else if(a=='s')out(r);
-  else if(a=='r'){const n=prompt('নতুন নাম',r.name);if(n&&n.trim()){r.name=n.trim();await tx('readwrite',s=>s.put(r));load()}}
-  else if(a=='d'&&confirm('এই রেকর্ডিং মুছে ফেলবে? এটা আর ফেরত পাওয়া যাবে না।')){await tx('readwrite',s=>s.delete(r.id));load()}};
+  else if(a=='f'){r.fav=r.fav?0:1;await tx('readwrite',s=>s.put(r));render()}
+  else if(a=='r'){const n=prompt('নতুন নাম',r.name);if(n&&n.trim()){r.name=n.trim();await tx('readwrite',s=>s.put(r));render()}}
+  else if(a=='d'){await tx('readwrite',s=>s.delete(r.id));load();toast('মুছে ফেলা হয়েছে',()=>tx('readwrite',s=>s.put(r)).then(load))}};
+$('#sr').oninput=e=>{qs=e.target.value.trim().toLowerCase();render()};
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{flt=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('on',x==b));render()});
+const nsT=()=>$('#ns').textContent='নয়েজ কমানো: '+(nsOn?'চালু':'বন্ধ'),ctT=()=>$('#ct').textContent='কাউন্টডাউন: '+(cdOn?'চালু':'বন্ধ');
+$('#ns').onclick=()=>{nsOn=!nsOn;LS.s('ns',nsOn?'1':'0');nsT()};
+$('#ct').onclick=()=>{cdOn=!cdOn;LS.s('cd',cdOn?'1':'0');ctT()};
+$('#cd').onclick=()=>{cdT=0};
 
 addEventListener('resize',fit);
 if(!window.MediaRecorder||!navigator.mediaDevices){$('#st').textContent='এই ব্রাউজারে রেকর্ডিং সমর্থিত নয়';$('#rc').disabled=true}
 else ui();
-bnT();fit();load();
+bnT();nsT();ctT();fit();recover().then(load);
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body></html>
